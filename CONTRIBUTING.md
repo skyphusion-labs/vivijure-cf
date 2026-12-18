@@ -39,3 +39,7 @@ the same release-prep commit as the `package.json` version bump, before pushing 
 ## The gate
 
 `npm run typecheck` and `npm test` run in CI on every PR (`.github/workflows/ci.yml`); `.github/workflows/changelog.yml` is the changelog entry gate described above.
+
+## Merging
+
+The required checks include `codeql-gate / gate`, which reads the CodeQL analysis of the exact commit being merged (the pull request merge commit, or the merge queue group commit).
