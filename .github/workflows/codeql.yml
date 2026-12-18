@@ -24,6 +24,7 @@ on:
     types: [checks_requested]
   schedule:
     - cron: "17 6 * * 1"
+  workflow_dispatch:
 
 permissions: {}
 
