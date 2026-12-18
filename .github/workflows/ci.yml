@@ -16,6 +16,8 @@ on:
   # "no checks reported", which reads as fine rather than as unverified. Every PR runs
   # typecheck + tests, whatever its base.
   pull_request:
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
 
 permissions:
@@ -451,8 +453,8 @@ jobs:
       - name: Does this change touch the deploy shape?
         id: pick
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
 
