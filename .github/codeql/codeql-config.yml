@@ -2,15 +2,5 @@ name: vivijure-cf
 # url_guard._safe_fetch_url is a full-ssrf barrier (allowlist).
 packs:
   - ./.github/codeql
-paths:
-  - src
-  - tests
-  - public
-paths-ignore:
-  - containers
-  - modules
-  - migrations
-  - deploy
-  - docs
-  - scripts
-
+# No paths or paths-ignore on purpose: the scan covers the whole tree, like default setup
+# did (fc#2921, TM D1 6.1).
