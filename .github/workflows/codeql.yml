@@ -1,6 +1,18 @@
 # Advanced CodeQL. Default setup (extended + whole tree) does not load
 # .github/codeql/python-extensions.yml and flags the allowlisted
 # url_guard sinks as py/full-ssrf. This workflow uses the repo config.
+#
+# MERGE GATE (fc#2921): GitHub's code_scanning ruleset rule does not apply to merge queue
+# groups and default setup never analyzes the group commit, so a queue group could merge with
+# no CodeQL verdict on the merged result. This workflow answers `merge_group`, and the
+# `codeql-gate` job reads the CodeQL analysis of the exact commit judged (a pull request or a
+# merge group); its context `codeql-gate / gate` is the required check. The caller block is
+# fixed text, the same as the estate template (fleet-chezmoi system/ci/codeql-standard.yml).
+# Do not add inputs, a token, an environment or an OIDC grant to it.
+#
+# CHECK-NAME DISTINCTNESS (fc#1918): the job display name is `CodeQL scan (<language>)`, not
+# `Analyze (<language>)`, because default setup emits `Analyze (...)` too. The job id `analyze`
+# and the category `/language:<language>` stay, so alert history carries over.
 name: CodeQL
 
 on:
@@ -8,13 +20,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  merge_group:
+    types: [checks_requested]
   schedule:
     - cron: "17 6 * * 1"
 
-permissions:
-  contents: read
-  security-events: write
-  actions: read
+permissions: {}
 
 concurrency:
   group: codeql-${{ github.ref }}
@@ -22,19 +33,37 @@ concurrency:
 
 jobs:
   analyze:
-    name: Analyze (${{ matrix.language }})
+    name: CodeQL scan (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
     strategy:
       fail-fast: false
       matrix:
         language: [actions, javascript-typescript, python]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           config-file: ./.github/codeql/codeql-config.yml
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+          # Matches default setup's extended suite. codeql-config.yml sets no suite.
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: "/language:${{ matrix.language }}"
+
+  codeql-gate:
+    needs: analyze
+    if: always()
+    permissions:
+      security-events: read
+    uses: skyphusion-labs/.github/.github/workflows/codeql-merge-gate-reusable.yml@eb3dec69640a14105bbf450899752e3f55597b78
+    with:
+      languages: actions,javascript-typescript,python
+      needs-result: ${{ needs.analyze.result }}
