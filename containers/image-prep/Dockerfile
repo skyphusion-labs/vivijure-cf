@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
-# Pinned to 3.11: rembg -> pymatting -> numba supports only >=3.10,<3.14, and the
-# numba-cache warm step below hardcodes the python3.11 site-packages path. Do NOT bump past 3.13.
-FROM python:3.11-slim-bookworm
+# rembg 2.0.93 requires Python >= 3.12. Keep the cache warm path in sync.
+# Stay below 3.14 for numba compatibility.
+FROM python:3.12-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -48,7 +48,7 @@ RUN pip install -r requirements.txt
 #     Cloudflare, not just locally.
 # rembg is also imported lazily (not at module load, not warmed at startup) in
 # app.py, so the port binds immediately regardless of cache state.
-RUN find /usr/local/lib/python3.11/site-packages/pymatting -name '*.py' -exec touch -d '@1700000000' {} + \
+RUN find /usr/local/lib/python3.12/site-packages/pymatting -name '*.py' -exec touch -d '@1700000000' {} + \
     && python -c "from rembg import new_session; new_session('u2net'); print('rembg warm OK')" \
     && test -d /app/numba-cache && echo "numba cache baked: $(find /app/numba-cache -name '*.nbi' | wc -l) kernels"
 
