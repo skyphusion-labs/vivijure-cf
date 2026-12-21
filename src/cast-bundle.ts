@@ -143,7 +143,7 @@ function buildManifest(cast: CastMember, present: ExportEntry[], exportedAt: str
 async function r2ObjectBytes(obj: {
   arrayBuffer?: () => Promise<ArrayBuffer>;
   body?: ReadableStream<Uint8Array>;
-}): Promise<Uint8Array> {
+}): Promise<Uint8Array<ArrayBuffer>> {
   if (typeof obj.arrayBuffer === "function") {
     return new Uint8Array(await obj.arrayBuffer());
   }
